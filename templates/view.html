@@ -25,7 +25,7 @@
         <span class="label">Closeness</span>
         <span class="value">
             {{ gap|round(1) }} points apart &mdash;
-            {% if gap <= 1 %}very close{% elif gap <= 2 %}close{% else %}far apart{% endif %}
+            {% if gap <= 1 %}very close{% elif gap <= 2.5 %}close{% elif gap <= 4 %}a bit off{% else %}far apart{% endif %}
         </span>
     </div>
     {% endif %}

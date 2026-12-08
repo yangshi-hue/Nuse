@@ -21,6 +21,9 @@
             {% endfor %}
         </ul>
         <a href="{{ url_for('export_csv') }}" class="export">Export backup (CSV)</a>
+        <form method="POST" action="{{ url_for('rescore') }}">
+    <button type="submit" class="export" style="width:100%; border:none; cursor:pointer;">Re-rate all with Nuse</button>
+</form>
     </aside>
 
     <main>

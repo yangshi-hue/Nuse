@@ -32,6 +32,19 @@ B. it learns how much the clue is worth.
 |Output|**Clipping**|Keeps predictions between 1 and 5 stars|
 |Judging|**MAE, within-1-star accuracy, correlation**|Compared against a **baseline** that always guesses the average|
 5. then i created inspect_nuse.py folder
-Make a note of something, [[create a link]], or try [the Importer](obsidian://show-plugin?id=obsidian-importer)!
+#A leak was fixed 
+Some reviewers write their own rating inside the review. In the very first record you printed, the reviewer ended with "I am giving it 2.5 out of 5 stars". That sentence is the answer to the exact question Nuse is being tested on.
+
+**Why that's a problem:** imagine a school test where some of the questions have the answers written in them. A student could score well by finding those answers without understanding anything. If the review says "five stars" and the real rating is 5, Nuse could learn "the words _five stars_ mean a high rating". That's reading the answer, not judging how good the writing sounds. Your first word list showed it happening: "five stars" was one of the top pushes-up phrases (+2.40).
+
+**What was fixed:** the cleaning step now deletes those rating phrases before Nuse sees the text. That covers digit forms like "4 stars" and "3.5/5", spelled-out ones like "five stars" and "two out of five", and out-of-ten ones like "8/10". The first version of the cleaning missed the spelled-out words.
+
+**Why it matters for the app:** the app uses the same cleaning when you save a review. If you write "I'd give it 8/10" at the end of one, Nuse ignores that sentence and judges your other words. Otherwise it would copy your number and the closeness line would be meaningless.
+
+**How big was it?** Small. After the fix the error barely changed (0.768 to 0.766), because few reviewers write their rating out in words. The fix was a precaution, and the numbers on your resume are now ones you can defend if someone asks whether anything leaked.
+Make a note of something
+
+
+, [[create a link]], or try [the Importer](obsidian://show-plugin?id=obsidian-importer)!
 
 When you're ready, delete this note and make the vault your own.

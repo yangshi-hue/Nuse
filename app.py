@@ -1,3 +1,7 @@
+from pathlib import Path
+import joblib
+import numpy as np
+from train_nuse import clean
 import csv
 import io
 from datetime import datetime
@@ -7,6 +11,9 @@ from flask_sqlalchemy import SQLAlchemy
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///reviews.db'
 db = SQLAlchemy(app)
+BASE_DIR = Path(__file__).resolve().parent
+MODEL_PATH = BASE_DIR / 'model' / 'nuse_model.joblib'
+nuse_model = joblib.load(MODEL_PATH) if MODEL_PATH.exists() else None
 
 
 class Review(db.Model):
@@ -20,9 +27,22 @@ class Review(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
+def verdict_for(rating):
+    if rating >= 9:
+        return 'excellent'
+    if rating >= 7:
+        return 'good'
+    if rating >= 5:
+        return 'so-so'
+    return 'bad'
+
+
 def analyze(text):
-    """Placeholder. Stage 3 replaces this with the real model."""
-    return None, None
+    if nuse_model is None:
+        return None, None
+    stars = float(np.clip(nuse_model.predict([clean(text)])[0], 1, 5))
+    rating = round(stars * 2, 1)
+    return rating, verdict_for(rating)
 
 
 def parse_rating(value):
@@ -111,7 +131,12 @@ def export_csv():
         mimetype='text/csv',
         headers={'Content-Disposition': 'attachment; filename=reviews_backup.csv'}
     )
-
+@app.route('/rescore', methods=['POST'])
+def rescore():
+    for r in Review.query.all():
+        r.model_rating, r.verdict = analyze(r.review_text)
+    db.session.commit()
+    return redirect(url_for('new_review'))
 
 if __name__ == '__main__':
     app.run(debug=True)
