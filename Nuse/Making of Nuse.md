@@ -31,7 +31,7 @@ B. it learns how much the clue is worth.
 |Learning the scores|**Ridge regression** (linear regression with L2 regularization)|Learns one weight for each word and phrase. Regularization keeps the weights modest, so it doesn't memorize odd reviews|
 |Output|**Clipping**|Keeps predictions between 1 and 5 stars|
 |Judging|**MAE, within-1-star accuracy, correlation**|Compared against a **baseline** that always guesses the average|
-
+5. then i created inspect_nuse.py folder
 Make a note of something, [[create a link]], or try [the Importer](obsidian://show-plugin?id=obsidian-importer)!
 
 When you're ready, delete this note and make the vault your own.

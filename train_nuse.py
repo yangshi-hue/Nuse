@@ -18,14 +18,15 @@ MIN_WORDS = 15       # skip very short reviews
 random.seed(42)
 
 
+NUM = r'(?:\d+(?:\.\d+)?|one|two|three|four|five|six|seven|eight|nine|ten)'
+
+
 def clean(text):
     text = text.replace('\n', ' ')
-    # remove phrases that give the answer away, like "2.5 out of 5" or "4 stars"
-    text = re.sub(r'\b[0-5](\.\d+)?\s*(/|out of)\s*5\b', ' ', text, flags=re.I)
-    text = re.sub(r'\b[0-5](\.\d+)?\s*stars?\b', ' ', text, flags=re.I)
+    # remove phrases that give the answer away: "2.5 out of 5", "8/10", "four stars", "5-star"
+    text = re.sub(rf'\b{NUM}\s*(?:/|out of)\s*(?:5|10|five|ten)\b', ' ', text, flags=re.I)
+    text = re.sub(rf'\b{NUM}[\s-]*stars?\b', ' ', text, flags=re.I)
     return re.sub(r'\s+', ' ', text).strip()
-
-
 def looks_english(text):
     # rough filter: mostly plain ASCII characters
     return sum(c.isascii() for c in text) / max(len(text), 1) > 0.97
