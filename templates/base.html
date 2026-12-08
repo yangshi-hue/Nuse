@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Nuse</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <aside class="sidebar">
+        <h2>Book Reviewed ({{ review_count }})</h2>
+        <a href="{{ url_for('new_review') }}" class="new-btn">+ New review</a>
+        <ul>
+            {% for r in all_reviews %}
+            <li>
+                <a href="{{ url_for('view_review', review_id=r.id) }}">
+                    {{ r.title }}{% if r.model_rating is not none %} ({{ r.model_rating }}/10){% endif %}
+                </a>
+            </li>
+            {% else %}
+            <li class="empty">No reviews yet</li>
+            {% endfor %}
+        </ul>
+        <a href="{{ url_for('export_csv') }}" class="export">Export backup (CSV)</a>
+    </aside>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

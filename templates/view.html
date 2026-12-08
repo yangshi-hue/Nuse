@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>{{ review.title }}</h1>
+
+<div class="verdict-card">
+    <div class="rating-row">
+        <span class="label">My rating</span>
+        <span class="value">
+            {% if review.my_rating is not none %}{{ review.my_rating }}/10{% else %}not given{% endif %}
+        </span>
+    </div>
+    <div class="rating-row">
+        <span class="label">Nuse's rating</span>
+        <span class="value">
+            {% if review.model_rating is not none %}
+                {{ review.model_rating }}/10 &middot; {{ review.verdict|capitalize }}
+            {% else %}
+                Nuse hasn't learned to rate yet
+            {% endif %}
+        </span>
+    </div>
+    {% if review.model_rating is not none and review.my_rating is not none %}
+    {% set gap = (review.model_rating - review.my_rating)|abs %}
+    <div class="rating-row">
+        <span class="label">Closeness</span>
+        <span class="value">
+            {{ gap|round(1) }} points apart &mdash;
+            {% if gap <= 1 %}very close{% elif gap <= 2 %}close{% else %}far apart{% endif %}
+        </span>
+    </div>
+    {% endif %}
+</div>
+
+<p class="review-body">{{ review.review_text }}</p>
+<p class="meta">Saved {{ review.created_at.strftime('%d %b %Y') }}</p>
+
+<div class="actions">
+    <a href="{{ url_for('edit_review', review_id=review.id) }}" class="btn">Edit</a>
+    <form method="POST" action="{{ url_for('delete_review', review_id=review.id) }}"
+          onsubmit="return confirm('Delete this review permanently?');">
+        <button type="submit" class="btn danger">Delete</button>
+    </form>
+</div>
+{% endblock %}

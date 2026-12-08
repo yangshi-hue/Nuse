@@ -1,0 +1,102 @@
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    display: flex;
+    min-height: 100vh;
+    font-family: Georgia, serif;
+    background: #faf7f2;
+    color: #2b2b2b;
+}
+
+.sidebar {
+    width: 260px;
+    padding: 20px;
+    background: #fff;
+    border-right: 1px solid #e5e0d6;
+    overflow-y: auto;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+}
+
+.sidebar h2 { font-size: 1rem; margin-top: 0; }
+.sidebar ul { list-style: none; padding: 0; margin: 15px 0; }
+.sidebar li { margin-bottom: 8px; font-size: 0.9rem; }
+.sidebar a { color: #2b2b2b; text-decoration: none; }
+.sidebar li a:hover { text-decoration: underline; }
+.empty { color: #999; }
+
+.new-btn, .export {
+    display: block;
+    padding: 8px 12px;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 0.85rem;
+}
+.new-btn { background: #333; color: #fff !important; }
+.export { background: #eee; margin-top: 10px; }
+
+main {
+    flex: 1;
+    padding: 30px;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+h1 { text-align: center; }
+
+input[type="text"], input[type="number"], textarea {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 12px;
+    font-family: inherit;
+    font-size: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+textarea { min-height: 300px; resize: vertical; }
+
+button, .btn {
+    padding: 10px 22px;
+    border: none;
+    border-radius: 6px;
+    background: #333;
+    color: #fff;
+    font-size: 1rem;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+}
+.danger { background: #b3261e; }
+
+.verdict-card {
+    background: #fff;
+    padding: 15px 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    font-size: 1.2rem;
+}
+
+.review-body { white-space: pre-wrap; line-height: 1.7; }
+.meta { color: #777; font-size: 0.9rem; }
+.actions { display: flex; gap: 10px; margin-top: 20px; }
+
+@media (max-width: 700px) {
+    body { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; border-right: none; border-bottom: 1px solid #e5e0d6; }
+    main { padding: 20px; }
+}
+.rating-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 1rem;
+}
+.rating-row + .rating-row {
+    border-top: 1px solid #eee;
+}
+.rating-row .label {
+    color: #777;
+}
