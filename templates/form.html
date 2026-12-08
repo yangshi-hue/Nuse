@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block content %}
-<h1>{{ 'Edit review' if review else 'Book Reviewer' }}</h1>
+<h1>{{ 'Edit review' if review else 'Nuse' }}</h1>
 
 <form method="POST" id="review-form"
       action="{{ url_for('edit_review', review_id=review.id) if review else url_for('save_review') }}">
