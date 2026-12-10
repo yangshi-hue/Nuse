@@ -43,7 +43,7 @@ Some reviewers write their own rating inside the review. In the very first recor
 
 **How big was it?** Small. After the fix the error barely changed (0.768 to 0.766), because few reviewers write their rating out in words. The fix was a precaution, and the numbers on your resume are now ones you can defend if someone asks whether anything leaked.
 Make a note of something
-
+i retrieved the larger dataset to train nuse more accurately..
 
 , [[create a link]], or try [the Importer](obsidian://show-plugin?id=obsidian-importer)!
 
