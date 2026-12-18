@@ -1,30 +1,78 @@
-from pathlib import Path
-import joblib
-import numpy as np
-from train_nuse import clean
 import csv
 import io
 from datetime import datetime
+from pathlib import Path
+
+import joblib
+import numpy as np
 from flask import Flask, render_template, request, redirect, url_for, Response
 from flask_sqlalchemy import SQLAlchemy
+
+from export_for_colab import shorten   # same shortening the transformer was trained with
+from train_nuse import clean           # same text cleaning Nuse was trained with
 
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///reviews.db'
 db = SQLAlchemy(app)
+
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / 'model' / 'nuse_model.joblib'
-nuse_model = joblib.load(MODEL_PATH) if MODEL_PATH.exists() else None
+TRANSFORMER_DIR = BASE_DIR / 'model' / 'nuse_transformer'   # Nuse v3
+TFIDF_PATH = BASE_DIR / 'model' / 'nuse_model.joblib'       # Nuse v2 (fallback)
+MAX_LEN = 320                                               # must match the Colab notebook
 
 
 class Review(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(200), nullable=False)
     review_text = db.Column(db.Text, nullable=False)   # no length limit
-    model_rating = db.Column(db.Float)                 # filled by the model in Stage 3
+    model_rating = db.Column(db.Float)                 # Nuse's rating, 0 to 10
     verdict = db.Column(db.String(20))                 # excellent / good / so-so / bad
     my_rating = db.Column(db.Float)                    # optional, your own rating
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# ---------------------------------------------------------------- Nuse
+
+_nuse = {'loaded': False, 'kind': None, 'model': None, 'tok': None}
+
+
+def load_nuse():
+    """Loads Nuse the first time it is needed (not at startup, so the app starts fast)."""
+    if _nuse['loaded']:
+        return _nuse
+    _nuse['loaded'] = True
+
+    if (TRANSFORMER_DIR / 'config.json').exists():
+        try:
+            import torch  # noqa: F401
+            from transformers import AutoTokenizer, AutoModelForSequenceClassification
+            tok = AutoTokenizer.from_pretrained(str(TRANSFORMER_DIR))
+            model = AutoModelForSequenceClassification.from_pretrained(str(TRANSFORMER_DIR))
+            model.eval()
+            _nuse.update(kind='transformer', model=model, tok=tok)
+        except Exception as error:
+            print(f'Could not load the transformer ({error}). Falling back to the older model.')
+
+    if _nuse['kind'] is None and TFIDF_PATH.exists():
+        _nuse.update(kind='tfidf', model=joblib.load(TFIDF_PATH))
+
+    print('Nuse is using:', _nuse['kind'] or 'no model (ratings are switched off)')
+    return _nuse
+
+
+def predict_stars(text):
+    n = load_nuse()
+    if n['kind'] == 'transformer':
+        import torch
+        enc = n['tok'](shorten(clean(text)), truncation=True,
+                       max_length=MAX_LEN, return_tensors='pt')
+        with torch.no_grad():
+            value = n['model'](**enc).logits.squeeze().item()
+        return float(np.clip(value * 2 + 3, 1, 5))
+    if n['kind'] == 'tfidf':
+        return float(np.clip(n['model'].predict([clean(text)])[0], 1, 5))
+    return None
 
 
 def verdict_for(rating):
@@ -38,9 +86,9 @@ def verdict_for(rating):
 
 
 def analyze(text):
-    if nuse_model is None:
+    stars = predict_stars(text)
+    if stars is None:
         return None, None
-    stars = float(np.clip(nuse_model.predict([clean(text)])[0], 1, 5))
     rating = round(stars * 2, 1)
     return rating, verdict_for(rating)
 
@@ -56,6 +104,8 @@ def parse_rating(value):
 with app.app_context():
     db.create_all()
 
+
+# ---------------------------------------------------------------- pages
 
 @app.context_processor
 def sidebar_data():
@@ -118,6 +168,14 @@ def delete_review(review_id):
     return redirect(url_for('new_review'))
 
 
+@app.route('/rescore', methods=['POST'])
+def rescore():
+    for r in Review.query.all():
+        r.model_rating, r.verdict = analyze(r.review_text)
+    db.session.commit()
+    return redirect(url_for('new_review'))
+
+
 @app.route('/export')
 def export_csv():
     out = io.StringIO()
@@ -131,12 +189,7 @@ def export_csv():
         mimetype='text/csv',
         headers={'Content-Disposition': 'attachment; filename=reviews_backup.csv'}
     )
-@app.route('/rescore', methods=['POST'])
-def rescore():
-    for r in Review.query.all():
-        r.model_rating, r.verdict = analyze(r.review_text)
-    db.session.commit()
-    return redirect(url_for('new_review'))
+
 
 if __name__ == '__main__':
     app.run(debug=True)
