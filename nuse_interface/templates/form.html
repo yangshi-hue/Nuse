@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit review' if review else 'New review' }} - Nuse{% endblock %}
+{% block content %}
+
+<header class="page-head">
+    <h1>{{ 'Edit review' if review else 'Write a review' }}</h1>
+    <p class="lead">
+        {% if review %}Change anything you like. Nuse will read it again when you save.
+        {% else %}Take your time. There is no length limit, and nothing is saved until you press Save.{% endif %}
+    </p>
+</header>
+
+<form method="POST" id="review-form" class="write-card"
+      action="{{ url_for('edit_review', review_id=review.id) if review else url_for('save_review') }}"
+      data-analyzing="{{ 'Nuse is re-reading your review...' if review else 'Nuse is reading your review...' }}">
+
+    <label for="title">Book title</label>
+    <input type="text" id="title" name="title" placeholder="e.g. Heart of Darkness"
+           value="{{ review.title if review else '' }}" required autocomplete="off">
+
+    <label for="review_text">Your review <span class="hint" id="wordcount">0 words</span></label>
+    <textarea id="review_text" name="review_text" placeholder="What did you think? Favourite lines, the story, how it made you feel..." required>{{ review.review_text if review else '' }}</textarea>
+
+    <label for="my_rating">Your rating <span class="hint">optional, 0 to 10. Lets you compare yourself with Nuse.</span></label>
+    <input type="number" id="my_rating" name="my_rating" step="0.5" min="0" max="10" placeholder="e.g. 7.5"
+           value="{{ review.my_rating if review and review.my_rating is not none else '' }}">
+
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-lg">Save and let Nuse read it</button>
+        <a class="btn btn-ghost btn-lg"
+           href="{{ url_for('view_review', review_id=review.id) if review else url_for('home') }}">Cancel</a>
+    </div>
+</form>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var titleEl = document.getElementById('title');
+    var textEl = document.getElementById('review_text');
+    var counter = document.getElementById('wordcount');
+
+    function count() {
+        var n = (textEl.value.trim().match(/\S+/g) || []).length;
+        counter.textContent = n + (n === 1 ? ' word' : ' words');
+    }
+
+    {% if not review %}
+    // keep an unsaved draft in this browser, so a refresh does not lose it
+    try {
+        titleEl.value = localStorage.getItem('draft_title') || '';
+        textEl.value = localStorage.getItem('draft_text') || '';
+    } catch (e) {}
+
+    function saveDraft() {
+        try {
+            localStorage.setItem('draft_title', titleEl.value);
+            localStorage.setItem('draft_text', textEl.value);
+        } catch (e) {}
+    }
+    titleEl.addEventListener('input', saveDraft);
+    textEl.addEventListener('input', saveDraft);
+
+    document.getElementById('review-form').addEventListener('submit', function () {
+        try {
+            localStorage.removeItem('draft_title');
+            localStorage.removeItem('draft_text');
+        } catch (e) {}
+    });
+    {% endif %}
+
+    textEl.addEventListener('input', count);
+    count();
+})();
+</script>
+{% endblock %}

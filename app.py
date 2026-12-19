@@ -101,6 +101,11 @@ def parse_rating(value):
         return None
 
 
+def average(values):
+    values = [v for v in values if v is not None]
+    return round(sum(values) / len(values), 1) if values else None
+
+
 with app.app_context():
     db.create_all()
 
@@ -114,6 +119,21 @@ def sidebar_data():
 
 
 @app.route('/')
+def home():
+    reviews = Review.query.order_by(Review.created_at.desc()).all()
+    gaps = [abs(r.model_rating - r.my_rating) for r in reviews
+            if r.model_rating is not None and r.my_rating is not None]
+    stats = {
+        'count': len(reviews),
+        'avg_mine': average([r.my_rating for r in reviews]),
+        'avg_nuse': average([r.model_rating for r in reviews]),
+        'compared': len(gaps),
+        'avg_gap': average(gaps),
+    }
+    return render_template('home.html', recent=reviews[:5], stats=stats)
+
+
+@app.route('/new')
 def new_review():
     return render_template('form.html', review=None)
 
@@ -165,7 +185,7 @@ def delete_review(review_id):
     review = Review.query.get_or_404(review_id)
     db.session.delete(review)
     db.session.commit()
-    return redirect(url_for('new_review'))
+    return redirect(url_for('home'))
 
 
 @app.route('/rescore', methods=['POST'])
@@ -173,7 +193,7 @@ def rescore():
     for r in Review.query.all():
         r.model_rating, r.verdict = analyze(r.review_text)
     db.session.commit()
-    return redirect(url_for('new_review'))
+    return redirect(url_for('home'))
 
 
 @app.route('/export')

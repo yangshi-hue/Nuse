@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{% block title %}Nuse{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app">
+
+    <aside class="sidebar">
+        <a href="{{ url_for('home') }}" class="brand">
+            {% include 'mascot.html' %}
+            <span class="brand-text"><strong>Nuse</strong><small>your reading buddy</small></span>
+        </a>
+
+        <a href="{{ url_for('new_review') }}" class="btn btn-primary btn-block">+ New review</a>
+
+        <nav class="nav">
+            <a href="{{ url_for('home') }}" class="nav-link {% if request.endpoint == 'home' %}active{% endif %}">Home</a>
+        </nav>
+
+        <div class="library-head">
+            <span>Book Reviewed</span>
+            <span class="count-pill">{{ review_count }}</span>
+        </div>
+        <ul class="library">
+            {% for r in all_reviews %}
+            <li>
+                <a href="{{ url_for('view_review', review_id=r.id) }}"
+                   class="lib-item {% if request.endpoint == 'view_review' and request.view_args and request.view_args.get('review_id') == r.id %}active{% endif %}">
+                    <span class="lib-title">{{ r.title }}</span>
+                    {% if r.model_rating is not none %}
+                    <span class="chip chip-{{ r.verdict }}">{{ r.model_rating }}</span>
+                    {% endif %}
+                </a>
+            </li>
+            {% else %}
+            <li class="lib-empty">Nothing here yet</li>
+            {% endfor %}
+        </ul>
+
+        <div class="sidebar-foot">
+            <a href="{{ url_for('export_csv') }}" class="foot-link">Export backup (CSV)</a>
+            <form method="POST" action="{{ url_for('rescore') }}"
+                  data-analyzing="Nuse is re-reading all your reviews...">
+                <button type="submit" class="foot-link foot-button">Re-rate all with Nuse</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main">
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<!-- shown while Nuse is working -->
+<div id="overlay" class="overlay" aria-live="polite">
+    <div class="overlay-card">
+        {% with mascot_class='reading' %}{% include 'mascot.html' %}{% endwith %}
+        <p id="overlay-text" class="overlay-text">Nuse is reading your review...</p>
+        <div class="dots"><span></span><span></span><span></span></div>
+        <p class="overlay-sub">The first rating after you start the app takes a bit longer while Nuse wakes up.</p>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

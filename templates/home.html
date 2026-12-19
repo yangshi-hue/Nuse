@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Nuse{% endblock %}
+{% block content %}
+
+<section class="hero">
+    <div class="hero-mascot">
+        {% with mascot_class='big' %}{% include 'mascot.html' %}{% endwith %}
+    </div>
+    <div class="hero-text">
+        {% if stats.count == 0 %}
+            <h1>Hi, I'm Nuse.</h1>
+            <p>Write your first book review and I'll read it and tell you what I think.</p>
+        {% else %}
+            <h1>Welcome back.</h1>
+            <p>You have reviewed <strong>{{ stats.count }}</strong> book{{ '' if stats.count == 1 else 's' }} so far. Ready for the next one?</p>
+        {% endif %}
+        <a href="{{ url_for('new_review') }}" class="btn btn-primary btn-lg">Write a review</a>
+    </div>
+</section>
+
+{% if stats.count > 0 %}
+<section class="stats">
+    <div class="stat">
+        <span class="stat-num">{{ stats.count }}</span>
+        <span class="stat-label">Books reviewed</span>
+    </div>
+    <div class="stat">
+        <span class="stat-num">{{ stats.avg_mine if stats.avg_mine is not none else '-' }}</span>
+        <span class="stat-label">Your average rating</span>
+    </div>
+    <div class="stat">
+        <span class="stat-num">{{ stats.avg_nuse if stats.avg_nuse is not none else '-' }}</span>
+        <span class="stat-label">Nuse's average rating</span>
+    </div>
+    <div class="stat">
+        <span class="stat-num">{{ stats.avg_gap if stats.avg_gap is not none else '-' }}</span>
+        <span class="stat-label">
+            Typical gap between you and Nuse
+            {% if stats.compared %}<small>from {{ stats.compared }} review{{ '' if stats.compared == 1 else 's' }}</small>{% endif %}
+        </span>
+    </div>
+</section>
+
+<h2 class="section-title">Recent reviews</h2>
+<section class="review-list">
+    {% for r in recent %}
+    <a class="review-card" href="{{ url_for('view_review', review_id=r.id) }}">
+        <div class="rc-top">
+            <h3>{{ r.title }}</h3>
+            <span class="date">{{ r.created_at.strftime('%d %b %Y') }}</span>
+        </div>
+        <p class="snippet">{% if r.review_text|length > 150 %}{{ r.review_text[:150].rstrip(' .,;:') }}&hellip;{% else %}{{ r.review_text }}{% endif %}</p>
+        <div class="rc-ratings">
+            {% if r.my_rating is not none %}<span class="mini">You <b>{{ r.my_rating }}</b></span>{% endif %}
+            {% if r.model_rating is not none %}
+                <span class="mini">Nuse <b>{{ r.model_rating }}</b></span>
+                <span class="chip chip-{{ r.verdict }}">{{ r.verdict|capitalize }}</span>
+            {% else %}
+                <span class="mini muted">Not rated by Nuse</span>
+            {% endif %}
+        </div>
+    </a>
+    {% endfor %}
+</section>
+{% endif %}
+
+{% endblock %}

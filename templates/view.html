@@ -1,44 +1,88 @@
 {% extends 'base.html' %}
+{% block title %}{{ review.title }} - Nuse{% endblock %}
 {% block content %}
-<h1>{{ review.title }}</h1>
 
-<div class="verdict-card">
-    <div class="rating-row">
-        <span class="label">My rating</span>
-        <span class="value">
-            {% if review.my_rating is not none %}{{ review.my_rating }}/10{% else %}not given{% endif %}
-        </span>
-    </div>
-    <div class="rating-row">
-        <span class="label">Nuse's rating</span>
-        <span class="value">
-            {% if review.model_rating is not none %}
-                {{ review.model_rating }}/10 &middot; {{ review.verdict|capitalize }}
+{% set mine = review.my_rating %}
+{% set nuse = review.model_rating %}
+{% set both = mine is not none and nuse is not none %}
+{% set gap = ((nuse - mine)|abs) if both else none %}
+
+<header class="page-head">
+    <h1>{{ review.title }}</h1>
+    <p class="lead">Saved {{ review.created_at.strftime('%d %B %Y') }}</p>
+</header>
+
+<section class="verdict-card verdict-{{ review.verdict if review.verdict else 'none' }}">
+
+    <div class="nuse-says">
+        {% with mascot_class='small' %}{% include 'mascot.html' %}{% endwith %}
+        <div class="bubble">
+            {% if nuse is not none %}
+                I'd call this <strong>{{ review.verdict }}</strong>.
             {% else %}
-                Nuse hasn't learned to rate yet
+                I haven't learned to rate yet.
             {% endif %}
-        </span>
+        </div>
     </div>
-    {% if review.model_rating is not none and review.my_rating is not none %}
-    {% set gap = (review.model_rating - review.my_rating)|abs %}
-    <div class="rating-row">
-        <span class="label">Closeness</span>
-        <span class="value">
-            {{ gap|round(1) }} points apart &mdash;
-            {% if gap <= 1 %}very close{% elif gap <= 2.5 %}close{% elif gap <= 4 %}a bit off{% else %}far apart{% endif %}
-        </span>
+
+    <div class="scores">
+        <div class="score">
+            <span class="score-label">You</span>
+            <span class="score-num">{{ mine if mine is not none else '-' }}</span>
+            <span class="score-of">/ 10</span>
+        </div>
+        <div class="score score-nuse">
+            <span class="score-label">Nuse</span>
+            <span class="score-num">{{ nuse if nuse is not none else '-' }}</span>
+            <span class="score-of">/ 10</span>
+        </div>
+    </div>
+
+    {% if mine is not none or nuse is not none %}
+    <div class="track" aria-hidden="true">
+        <div class="track-line"></div>
+        {% if both %}
+        <div class="track-gap" style="left: {{ ([mine, nuse]|min) * 10 }}%; width: {{ gap * 10 }}%;"></div>
+        {% endif %}
+        {% if mine is not none %}
+        <div class="marker marker-you" style="left: {{ mine * 10 }}%;"><span>You</span></div>
+        {% endif %}
+        {% if nuse is not none %}
+        <div class="marker marker-nuse" style="left: {{ nuse * 10 }}%;"><span>Nuse</span></div>
+        {% endif %}
+        <div class="track-scale"><span>0</span><span>5</span><span>10</span></div>
     </div>
     {% endif %}
-</div>
 
-<p class="review-body">{{ review.review_text }}</p>
-<p class="meta">Saved {{ review.created_at.strftime('%d %b %Y') }}</p>
+    <p class="closeness">
+        {% if both %}
+            <strong>{{ gap|round(1) }} points apart.</strong>
+            {% if gap <= 1 %}Very close. Nuse and you nearly agree.
+            {% elif gap <= 2.5 %}Close. Within a couple of points.
+            {% elif gap <= 4 %}A bit off. Nuse read this differently from you.
+            {% else %}Far apart. Nuse disagrees with you here.{% endif %}
+        {% elif nuse is not none %}
+            Add your own rating when you edit this review, and Nuse can compare itself with you.
+        {% elif mine is not none %}
+            Nuse has not rated this one yet. Use "Re-rate all with Nuse" in the sidebar.
+        {% endif %}
+    </p>
+</section>
+
+<section class="body-card">
+    <h2>Your review</h2>
+    <p class="review-body">{{ review.review_text }}</p>
+</section>
 
 <div class="actions">
-    <a href="{{ url_for('edit_review', review_id=review.id) }}" class="btn">Edit</a>
+    <a class="btn btn-primary" href="{{ url_for('new_review') }}">+ New review</a>
+    <a class="btn btn-ghost" href="{{ url_for('home') }}">Home</a>
+    <span class="spacer"></span>
+    <a class="btn btn-ghost" href="{{ url_for('edit_review', review_id=review.id) }}">Edit</a>
     <form method="POST" action="{{ url_for('delete_review', review_id=review.id) }}"
-          onsubmit="return confirm('Delete this review permanently?');">
-        <button type="submit" class="btn danger">Delete</button>
+          data-confirm="Delete this review permanently?">
+        <button type="submit" class="btn btn-danger">Delete</button>
     </form>
 </div>
+
 {% endblock %}
