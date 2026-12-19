@@ -4,7 +4,9 @@ A private book-review journal with a machine learning model that reads each revi
 
 I read a lot of books and forget what I thought of them. Nuse is where I log my reviews, and the model (also called Nuse) gives its own rating from my words alone. Next to every review it shows my rating, Nuse's rating, and how far apart we are, so I can watch Nuse get closer to my taste over time.
 
-<!-- Add a screenshot here: ![Nuse screenshot](docs/screenshot.png) -->
+![Home page](docs/home.png)
+
+![A review rated by Nuse, compared with my own rating](docs/result.png)
 
 ## Results
 
