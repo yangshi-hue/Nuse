@@ -2,6 +2,7 @@ import csv
 import io
 from datetime import datetime
 from pathlib import Path
+import os 
 
 import joblib
 import numpy as np
@@ -37,28 +38,59 @@ class Review(db.Model):
 _nuse = {'loaded': False, 'kind': None, 'model': None, 'tok': None}
 
 
+
 def load_nuse():
-    """Loads Nuse the first time it is needed (not at startup, so the app starts fast)."""
+    """Load Nuse from Hugging Face or the local model folder."""
+
     if _nuse['loaded']:
         return _nuse
+
     _nuse['loaded'] = True
 
-    if (TRANSFORMER_DIR / 'config.json').exists():
-        try:
-            import torch  # noqa: F401
-            from transformers import AutoTokenizer, AutoModelForSequenceClassification
-            tok = AutoTokenizer.from_pretrained(str(TRANSFORMER_DIR))
-            model = AutoModelForSequenceClassification.from_pretrained(str(TRANSFORMER_DIR))
-            model.eval()
-            _nuse.update(kind='transformer', model=model, tok=tok)
-        except Exception as error:
-            print(f'Could not load the transformer ({error}). Falling back to the older model.')
+    try:
+        import torch
+        from transformers import AutoTokenizer, AutoModelForSequenceClassification
+
+        # Use Hugging Face when a repository is configured.
+        model_source = os.getenv("NUSE_MODEL_REPO")
+
+        # Otherwise, use the local model folder.
+        if not model_source:
+            model_source = str(TRANSFORMER_DIR)
+
+        hf_token = os.getenv("HF_TOKEN")
+
+        tok = AutoTokenizer.from_pretrained(
+            model_source,
+            token=hf_token
+        )
+
+        model = AutoModelForSequenceClassification.from_pretrained(
+            model_source,
+            token=hf_token
+        )
+
+        model.eval()
+
+        _nuse.update(
+            kind='transformer',
+            model=model,
+            tok=tok
+        )
+
+    except Exception as error:
+        print(f'Could not load the transformer: {error}')
 
     if _nuse['kind'] is None and TFIDF_PATH.exists():
-        _nuse.update(kind='tfidf', model=joblib.load(TFIDF_PATH))
+        _nuse.update(
+            kind='tfidf',
+            model=joblib.load(TFIDF_PATH)
+        )
 
     print('Nuse is using:', _nuse['kind'] or 'no model (ratings are switched off)')
+
     return _nuse
+
 
 
 def predict_stars(text):
